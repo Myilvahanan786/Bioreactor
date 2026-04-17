@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="InSilico BioAssist — Data-driven bioprocess optimization tool for academic and small-scale biotech labs. Optimize fermentation parameters for yeast and E. coli.">
+    <title>InSilico BioAssist — Bioprocess Optimizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Animated background particles -->
+    <div class="bg-particles" id="bgParticles"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-dna"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>InSilico</h1>
+                    <span>BioAssist</span>
+                </div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-item active" data-page="dashboard" id="nav-dashboard">
+                <i class="fas fa-chart-line"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="#" class="nav-item" data-page="optimizer" id="nav-optimizer">
+                <i class="fas fa-sliders-h"></i>
+                <span>Optimizer</span>
+            </a>
+            <a href="#" class="nav-item" data-page="explorer" id="nav-explorer">
+                <i class="fas fa-database"></i>
+                <span>Data Explorer</span>
+            </a>
+            <a href="#" class="nav-item" data-page="models" id="nav-models">
+                <i class="fas fa-brain"></i>
+                <span>Model Insights</span>
+            </a>
+            <a href="#" class="nav-item" data-page="experiments" id="nav-experiments">
+                <i class="fas fa-flask"></i>
+                <span>Experiments</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="organism-selector">
+                <label>Active Model</label>
+                <select id="organismSelect">
+                    <option value="yeast">S. cerevisiae (Yeast)</option>
+                    <option value="ecoli">E. coli</option>
+                </select>
+            </div>
+            <div class="sidebar-status">
+                <div class="status-dot" id="backendStatus"></div>
+                <span id="backendStatusText">Connecting...</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" id="mainContent">
+        <!-- Top Bar -->
+        <header class="topbar">
+            <button class="menu-toggle" id="menuToggle">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="topbar-title">
+                <h2 id="pageTitle">Dashboard</h2>
+                <p id="pageSubtitle">Bioprocess performance overview</p>
+            </div>
+            <div class="topbar-actions">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search parameters..." id="searchInput">
+                </div>
+                <button class="btn-icon" id="notifBtn" title="Notifications">
+                    <i class="fas fa-bell"></i>
+                    <span class="badge">3</span>
+                </button>
+                <button class="btn-icon" id="settingsBtn" title="Settings">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dashboard Page -->
+        <section class="page active" id="page-dashboard">
+            <!-- Metric Cards -->
+            <div class="metrics-grid">
+                <div class="metric-card" id="metric-yield">
+                    <div class="metric-icon yield">
+                        <i class="fas fa-seedling"></i>
+                    </div>
+                    <div class="metric-info">
+                        <span class="metric-label">Predicted Yield</span>
+                        <span class="metric-value" id="metricYield">12.4 g/L</span>
+                        <span class="metric-change positive">
+                            <i class="fas fa-arrow-up"></i> 8.2% vs baseline
+                        </span>
+                    </div>
+                </div>
+                <div class="metric-card" id="metric-growth">
+                    <div class="metric-icon growth">
+                        <i class="fas fa-chart-area"></i>
+                    </div>
+                    <div class="metric-info">
+                        <span class="metric-label">Growth Rate (μ)</span>
+                        <span class="metric-value" id="metricGrowth">0.42 h⁻¹</span>
+                        <span class="metric-change positive">
+                            <i class="fas fa-arrow-up"></i> 5.1% optimal
+                        </span>
+                    </div>
+                </div>
+                <div class="metric-card" id="metric-productivity">
+                    <div class="metric-icon productivity">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <div class="metric-info">
+                        <span class="metric-label">Productivity</span>
+                        <span class="metric-value" id="metricProductivity">0.86 g/L/h</span>
+                        <span class="metric-change neutral">
+                            <i class="fas fa-minus"></i> On target
+                        </span>
+                    </div>
+                </div>
+                <div class="metric-card" id="metric-accuracy">
+                    <div class="metric-icon accuracy">
+                        <i class="fas fa-bullseye"></i>
+                    </div>
+                    <div class="metric-info">
+                        <span class="metric-label">Model R² Score</span>
+                        <span class="metric-value" id="metricAccuracy">0.923</span>
+                        <span class="metric-change positive">
+                            <i class="fas fa-arrow-up"></i> High confidence
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="charts-row">
+                <div class="chart-card large">
+                    <div class="chart-header">
+                        <h3>Fermentation Kinetics</h3>
+                        <div class="chart-controls">
+                            <button class="chip active" data-kinetic="growth">Growth</button>
+                            <button class="chip" data-kinetic="substrate">Substrate</button>
+                            <button class="chip" data-kinetic="product">Product</button>
+                        </div>
+                    </div>
+                    <div class="chart-body">
+                        <canvas id="kineticsChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Parameter Distribution</h3>
+                        <select class="chart-select" id="paramDistSelect">
+                            <option value="temperature">Temperature</option>
+                            <option value="ph">pH</option>
+                            <option value="do">Dissolved O₂</option>
+                            <option value="agitation">Agitation</option>
+                        </select>
+                    </div>
+                    <div class="chart-body">
+                        <canvas id="paramDistChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Row -->
+            <div class="charts-row">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Feature Importance</h3>
+                    </div>
+                    <div class="chart-body">
+                        <canvas id="featureImportanceChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Recent Experiments</h3>
+                        <a href="#" class="view-all" data-page="experiments">View All →</a>
+                    </div>
+                    <div class="chart-body">
+                        <div class="experiment-list" id="recentExperiments">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Optimizer Page -->
+        <section class="page" id="page-optimizer">
+            <div class="optimizer-layout">
+                <div class="optimizer-panel input-panel">
+                    <div class="panel-header">
+                        <h3><i class="fas fa-sliders-h"></i> Process Parameters</h3>
+                        <p>Adjust parameters to get optimized recommendations</p>
+                    </div>
+                    <div class="param-grid" id="paramGrid">
+                        <!-- Temperature -->
+                        <div class="param-group">
+                            <label class="param-label">
+                                <i class="fas fa-thermometer-half"></i>
+                                Temperature (°C)
+                            </label>
+                            <div class="param-input-row">
+                                <input type="range" min="20" max="42" step="0.5" value="30" 
+                                       class="param-slider" id="paramTemp" data-param="temperature">
+                                <input type="number" min="20" max="42" step="0.5" value="30" 
+                                       class="param-number" id="paramTempVal">
+                            </div>
+                            <div class="param-range-label">
+                                <span>20°C</span><span>42°C</span>
+                            </div>
+                        </div>
+                        <!-- pH -->
+                        <div class="param-group">
+                            <label class="param-label">
+                                <i class="fas fa-vial"></i>
+                                pH
+                            </label>
+                            <div class="param-input-row">
+                                <input type="range" min="4.0" max="8.0" step="0.1" value="6.5" 
+                                       class="param-slider" id="paramPH" data-param="ph">
+                                <input type="number" min="4.0" max="8.0" step="0.1" value="6.5" 
+                                       class="param-number" id="paramPHVal">
+                            </div>
+                            <div class="param-range-label">
+                                <span>4.0</span><span>8.0</span>
+                            </div>
+                        </div>
+                        <!-- Dissolved Oxygen -->
+                        <div class="param-group">
+                            <label class="param-label">
+                                <i class="fas fa-wind"></i>
+                                Dissolved O₂ (%)
+                            </label>
+                            <div class="param-input-row">
+                                <input type="range" min="10" max="100" step="1" value="30" 
+                                       class="param-slider" id="paramDO" data-param="dissolved_oxygen">
+                                <input type="number" min="10" max="100" step="1" value="30" 
+                                       class="param-number" id="paramDOVal">
+                            </div>
+                            <div class="param-range-label">
+                                <span>10%</span><span>100%</span>
+                            </div>
+                        </div>
+                        <!-- Agitation -->
+                        <div class="param-group">
+                            <label class="param-label">
+                                <i class="fas fa-sync-alt"></i>
+                                Agitation (RPM)
+                            </label>
+                            <div class="param-input-row">
+                                <input type="range" min="100" max="1000" step="10" value="250" 
+                                       class="param-slider" id="paramAgitation" data-param="agitation_speed">
+                                <input type="number" min="100" max="1000" step="10" value="250" 
+                                       class="param-number" id="paramAgitationVal">
+                            </div>
+                            <div class="param-range-label">
+                                <span>100</span><span>1000</span>
+                            </div>
+                        </div>
+                        <!-- Feed Rate -->
+                        <div class="param-group">
+                            <label class="param-label">
+                                <i class="fas fa-tint"></i>
+                                Feed Rate (g/L/h)
+                            </label>
+                            <div class="param-input-row">
+                                <input type="range" min="0.1" max="10" step="0.1" value="2.0" 
+                                       class="param-slider" id="paramFeed" data-param="feed_rate">
+                                <input type="number" min="0.1" max="10" step="0.1" value="2.0" 
+                                       class="param-number" id="paramFeedVal">
+                            </div>
+                            <div class="param-range-label">
+                                <span>0.1</span><span>10.0</span>
+                            </div>
+                        </div>
+                        <!-- Substrate Concentration -->
+                        <div class="param-group">
+                            <label class="param-label">
+                                <i class="fas fa-cubes"></i>
+                                Substrate (g/L)
+                            </label>
+                            <div class="param-input-row">
+                                <input type="range" min="5" max="200" step="1" value="50" 
+                                       class="param-slider" id="paramSubstrate" data-param="substrate_conc">
+                                <input type="number" min="5" max="200" step="1" value="50" 
+                                       class="param-number" id="paramSubstrateVal">
+                            </div>
+                            <div class="param-range-label">
+                                <span>5</span><span>200</span>
+                            </div>
+                        </div>
+                        <!-- Inoculum Size -->
+                        <div class="param-group">
+                            <label class="param-label">
+                                <i class="fas fa-microscope"></i>
+                                Inoculum Size (% v/v)
+                            </label>
+                            <div class="param-input-row">
+                                <input type="range" min="1" max="20" step="0.5" value="5" 
+                                       class="param-slider" id="paramInoculum" data-param="inoculum_size">
+                                <input type="number" min="1" max="20" step="0.5" value="5" 
+                                       class="param-number" id="paramInoculumVal">
+                            </div>
+                            <div class="param-range-label">
+                                <span>1%</span><span>20%</span>
+                            </div>
+                        </div>
+                        <!-- Incubation Time -->
+                        <div class="param-group">
+                            <label class="param-label">
+                                <i class="fas fa-clock"></i>
+                                Incubation (hours)
+                            </label>
+                            <div class="param-input-row">
+                                <input type="range" min="2" max="72" step="1" value="24" 
+                                       class="param-slider" id="paramTime" data-param="incubation_time">
+                                <input type="number" min="2" max="72" step="1" value="24" 
+                                       class="param-number" id="paramTimeVal">
+                            </div>
+                            <div class="param-range-label">
+                                <span>2h</span><span>72h</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="optimizer-actions">
+                        <button class="btn btn-primary btn-lg" id="btnOptimize">
+                            <i class="fas fa-magic"></i> Optimize Parameters
+                        </button>
+                        <button class="btn btn-outline" id="btnReset">
+                            <i class="fas fa-undo"></i> Reset
+                        </button>
+                    </div>
+                </div>
+
+                <div class="optimizer-panel results-panel">
+                    <div class="panel-header">
+                        <h3><i class="fas fa-star"></i> Optimization Results</h3>
+                        <p>ML-powered parameter recommendations</p>
+                    </div>
+                    
+                    <div class="results-placeholder" id="resultsPlaceholder">
+                        <div class="placeholder-icon">
+                            <i class="fas fa-flask"></i>
+                        </div>
+                        <h4>Ready to Optimize</h4>
+                        <p>Adjust parameters and click "Optimize" to get AI-powered recommendations for your bioprocess.</p>
+                    </div>
+
+                    <div class="results-content hidden" id="resultsContent">
+                        <!-- Predicted Outputs -->
+                        <div class="result-section">
+                            <h4>Predicted Outputs</h4>
+                            <div class="result-metrics">
+                                <div class="result-metric">
+                                    <span class="result-label">Biomass Yield</span>
+                                    <span class="result-value" id="resultBiomass">—</span>
+                                    <span class="result-unit">g/L</span>
+                                </div>
+                                <div class="result-metric">
+                                    <span class="result-label">Product Titer</span>
+                                    <span class="result-value" id="resultProduct">—</span>
+                                    <span class="result-unit">g/L</span>
+                                </div>
+                                <div class="result-metric">
+                                    <span class="result-label">Growth Rate</span>
+                                    <span class="result-value" id="resultGrowth">—</span>
+                                    <span class="result-unit">h⁻¹</span>
+                                </div>
+                                <div class="result-metric">
+                                    <span class="result-label">Productivity</span>
+                                    <span class="result-value" id="resultProductivity">—</span>
+                                    <span class="result-unit">g/L/h</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recommended Adjustments -->
+                        <div class="result-section">
+                            <h4>Recommended Adjustments</h4>
+                            <div class="adjustments-list" id="adjustmentsList">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Confidence -->
+                        <div class="result-section">
+                            <h4>Model Confidence</h4>
+                            <div class="confidence-bar-container">
+                                <div class="confidence-bar" id="confidenceBar">
+                                    <div class="confidence-fill" style="width: 0%"></div>
+                                </div>
+                                <span class="confidence-value" id="confidenceValue">—</span>
+                            </div>
+                        </div>
+
+                        <!-- Sensitivity Radar -->
+                        <div class="result-section">
+                            <h4>Parameter Sensitivity</h4>
+                            <canvas id="sensitivityChart"></canvas>
+                        </div>
+
+                        <button class="btn btn-success btn-lg" id="btnSaveExperiment">
+                            <i class="fas fa-save"></i> Save to Experiments
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Data Explorer Page -->
+        <section class="page" id="page-explorer">
+            <div class="explorer-header">
+                <div class="dataset-tabs">
+                    <button class="tab active" data-dataset="yeast" id="tab-yeast">
+                        <i class="fas fa-bread-slice"></i> Yeast Dataset
+                    </button>
+                    <button class="tab" data-dataset="ecoli" id="tab-ecoli">
+                        <i class="fas fa-bacterium"></i> E. coli Dataset
+                    </button>
+                    <button class="tab" data-dataset="custom" id="tab-custom">
+                        <i class="fas fa-upload"></i> Custom Upload
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dataset Stats -->
+            <div class="dataset-stats" id="datasetStats">
+                <div class="stat-pill">
+                    <i class="fas fa-table"></i>
+                    <span id="statRows">500 samples</span>
+                </div>
+                <div class="stat-pill">
+                    <i class="fas fa-columns"></i>
+                    <span id="statCols">8 features</span>
+                </div>
+                <div class="stat-pill">
+                    <i class="fas fa-bullseye"></i>
+                    <span id="statTargets">4 targets</span>
+                </div>
+            </div>
+
+            <div class="explorer-grid">
+                <!-- Correlation Heatmap -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Correlation Matrix</h3>
+                    </div>
+                    <div class="chart-body">
+                        <canvas id="correlationChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Scatter Plot -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Feature vs Target</h3>
+                        <div class="scatter-controls">
+                            <select id="scatterX" class="chart-select">
+                                <option value="temperature">Temperature</option>
+                                <option value="ph">pH</option>
+                                <option value="dissolved_oxygen">DO₂</option>
+                                <option value="agitation_speed">Agitation</option>
+                                <option value="substrate_conc">Substrate</option>
+                            </select>
+                            <span>vs</span>
+                            <select id="scatterY" class="chart-select">
+                                <option value="biomass_yield">Biomass</option>
+                                <option value="product_titer">Product</option>
+                                <option value="growth_rate">Growth Rate</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="chart-body">
+                        <canvas id="scatterChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Data Table -->
+                <div class="chart-card full-width">
+                    <div class="chart-header">
+                        <h3>Data Preview</h3>
+                        <div class="table-controls">
+                            <button class="btn btn-sm btn-outline" id="btnDownloadCSV">
+                                <i class="fas fa-download"></i> Export CSV
+                            </button>
+                        </div>
+                    </div>
+                    <div class="chart-body">
+                        <div class="data-table-container">
+                            <table class="data-table" id="dataTable">
+                                <thead id="dataTableHead"></thead>
+                                <tbody id="dataTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="table-pagination">
+                            <button class="btn btn-sm btn-outline" id="btnPrevPage">← Prev</button>
+                            <span id="pageInfo">Page 1 of 10</span>
+                            <button class="btn btn-sm btn-outline" id="btnNextPage">Next →</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload Section -->
+            <div class="upload-section hidden" id="uploadSection">
+                <div class="upload-zone" id="uploadZone">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <h4>Drop your CSV file here</h4>
+                    <p>or click to browse files</p>
+                    <input type="file" accept=".csv" id="fileInput" hidden>
+                </div>
+            </div>
+        </section>
+
+        <!-- Model Insights Page -->
+        <section class="page" id="page-models">
+            <div class="models-grid">
+                <!-- Model Performance Comparison -->
+                <div class="chart-card full-width">
+                    <div class="chart-header">
+                        <h3>Model Performance Comparison</h3>
+                    </div>
+                    <div class="chart-body">
+                        <canvas id="modelComparisonChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Model Cards -->
+                <div class="model-cards" id="modelCards">
+                    <div class="model-card" data-model="rf">
+                        <div class="model-card-header">
+                            <div class="model-icon rf">
+                                <i class="fas fa-tree"></i>
+                            </div>
+                            <h4>Random Forest</h4>
+                            <span class="model-badge active">Active</span>
+                        </div>
+                        <div class="model-metrics">
+                            <div class="model-metric">
+                                <span>R² Score</span>
+                                <strong id="rfR2">0.912</strong>
+                            </div>
+                            <div class="model-metric">
+                                <span>RMSE</span>
+                                <strong id="rfRMSE">1.24</strong>
+                            </div>
+                            <div class="model-metric">
+                                <span>MAE</span>
+                                <strong id="rfMAE">0.89</strong>
+                            </div>
+                        </div>
+                        <div class="model-progress">
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 91.2%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="model-card" data-model="xgb">
+                        <div class="model-card-header">
+                            <div class="model-icon xgb">
+                                <i class="fas fa-project-diagram"></i>
+                            </div>
+                            <h4>XGBoost</h4>
+                            <span class="model-badge">Available</span>
+                        </div>
+                        <div class="model-metrics">
+                            <div class="model-metric">
+                                <span>R² Score</span>
+                                <strong id="xgbR2">0.938</strong>
+                            </div>
+                            <div class="model-metric">
+                                <span>RMSE</span>
+                                <strong id="xgbRMSE">1.08</strong>
+                            </div>
+                            <div class="model-metric">
+                                <span>MAE</span>
+                                <strong id="xgbMAE">0.76</strong>
+                            </div>
+                        </div>
+                        <div class="model-progress">
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 93.8%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="model-card" data-model="nn">
+                        <div class="model-card-header">
+                            <div class="model-icon nn">
+                                <i class="fas fa-network-wired"></i>
+                            </div>
+                            <h4>Neural Network</h4>
+                            <span class="model-badge">Available</span>
+                        </div>
+                        <div class="model-metrics">
+                            <div class="model-metric">
+                                <span>R² Score</span>
+                                <strong id="nnR2">0.923</strong>
+                            </div>
+                            <div class="model-metric">
+                                <span>RMSE</span>
+                                <strong id="nnRMSE">1.15</strong>
+                            </div>
+                            <div class="model-metric">
+                                <span>MAE</span>
+                                <strong id="nnMAE">0.82</strong>
+                            </div>
+                        </div>
+                        <div class="model-progress">
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 92.3%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cross Validation -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Cross-Validation Scores</h3>
+                    </div>
+                    <div class="chart-body">
+                        <canvas id="cvChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Residuals Plot -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Residuals Analysis</h3>
+                    </div>
+                    <div class="chart-body">
+                        <canvas id="residualsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Experiments Page -->
+        <section class="page" id="page-experiments">
+            <div class="experiments-header">
+                <div class="exp-filters">
+                    <select class="chart-select" id="expFilterOrganism">
+                        <option value="all">All Organisms</option>
+                        <option value="yeast">S. cerevisiae</option>
+                        <option value="ecoli">E. coli</option>
+                    </select>
+                    <select class="chart-select" id="expFilterSort">
+                        <option value="newest">Newest First</option>
+                        <option value="yield_desc">Highest Yield</option>
+                        <option value="yield_asc">Lowest Yield</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" id="btnNewExperiment">
+                    <i class="fas fa-plus"></i> New Experiment
+                </button>
+            </div>
+
+            <div class="experiments-list" id="experimentsList">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Comparison Chart -->
+            <div class="chart-card full-width" id="expComparisonCard">
+                <div class="chart-header">
+                    <h3>Experiment Comparison</h3>
+                </div>
+                <div class="chart-body">
+                    <canvas id="expComparisonChart"></canvas>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay hidden" id="settingsModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fas fa-cog"></i> Settings</h3>
+                <button class="btn-close" id="closeSettings">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="setting-group">
+                    <label>Backend URL</label>
+                    <input type="text" value="http://localhost:8000" id="settingBackendUrl" class="setting-input">
+                </div>
+                <div class="setting-group">
+                    <label>Default Model</label>
+                    <select id="settingDefaultModel" class="setting-input">
+                        <option value="rf">Random Forest</option>
+                        <option value="xgb">XGBoost</option>
+                        <option value="nn">Neural Network</option>
+                    </select>
+                </div>
+                <div class="setting-group">
+                    <label>Theme</label>
+                    <div class="theme-toggle">
+                        <button class="theme-btn active" data-theme="dark">
+                            <i class="fas fa-moon"></i> Dark
+                        </button>
+                        <button class="theme-btn" data-theme="light">
+                            <i class="fas fa-sun"></i> Light
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="js/data.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/optimizer.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
